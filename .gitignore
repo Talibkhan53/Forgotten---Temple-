@@ -20,5 +20,6 @@ UserSettings/
 *.pdb
 *.mdb
 .vsconfig
+.vs/
 .DS_Store
 Thumbs.db
