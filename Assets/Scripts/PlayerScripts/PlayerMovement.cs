@@ -1,30 +1,37 @@
+using System.Runtime.CompilerServices;
 using UnityEngine;
 
 public class PlayerMovement : MonoBehaviour {
     private Rigidbody2D rb;
     private Animator animator;
+    private BoxCollider2D boxCollider;
 
+    [SerializeField] private LayerMask groundLayer;
+    [SerializeField] private LayerMask wallLayer;
+    
     [SerializeField] private float playerSpeed = 7f;
     [SerializeField] private float jumpForce = 6f;
+    [SerializeField] private float climbSpeed = 4f;
 
-    private bool isGrounded  = true;
+
+    private float xInput;
+    private float yInput;
+
+    private float laserDistance = 0.1f;
+    
 
     private void Awake() {
         rb = GetComponent<Rigidbody2D>();
         animator = GetComponent<Animator>();
+        boxCollider = GetComponent<BoxCollider2D>();
     }
 
     private void Update() {
-        // Horizontal Movement
-        float xInput = Input.GetAxisRaw("Horizontal");
-        rb.velocity = new Vector2(xInput * playerSpeed, rb.velocity.y);
-
+        Movement();
         // Jump
-        if (Input.GetKeyDown(KeyCode.Space)&& isGrounded ) { 
-            rb.velocity = new Vector2(rb.velocity.x, jumpForce);
-            isGrounded = false;
-        }
-
+        Jump();
+        ClimbWall();
+        
 
         // Flip Code 
         if(xInput > 0.01f) {
@@ -36,17 +43,47 @@ public class PlayerMovement : MonoBehaviour {
 
         // Animation Parameter
         animator.SetBool("run", xInput != 0);
-        animator.SetBool("isGrounded", isGrounded);
+        animator.SetBool("isGrounded", IsGrounded());
+
+        //print(IsWall());
 
     }
 
-    private void OnCollisionEnter2D(Collision2D collision) {
-        if (collision.gameObject.CompareTag("Ground")) {
-        isGrounded = true;
+
+    private void Movement() {
+        // Horizontal Movement
+        xInput = Input.GetAxisRaw("Horizontal");
+        rb.velocity = new Vector2(xInput * playerSpeed, rb.velocity.y);
+
+        //Vertical Input
+        yInput = Input.GetAxisRaw("Vertical");
+    }
+
+
+    private void Jump() {
+        if (Input.GetKeyDown(KeyCode.Space) && IsGrounded()) {
+            rb.velocity = new Vector2(rb.velocity.x, jumpForce);
+            //isGrounded = false;
+        }
+    }
+    private void ClimbWall() {
+        if (IsWall() && !IsGrounded() && yInput > 0  ) {
+            rb.velocity = new Vector2(rb.velocity.x, climbSpeed);
         }
     }
 
+    private bool IsGrounded() {
+        RaycastHit2D rayCastHit = Physics2D.BoxCast(boxCollider.bounds.center, boxCollider.bounds.size, 0, Vector2.down, laserDistance, groundLayer);
+        return rayCastHit.collider != null;
+    }
 
+    private bool IsWall() {
+        RaycastHit2D rayCastHit = Physics2D.BoxCast(boxCollider.bounds.center, boxCollider.bounds.size, 0, new Vector2(transform.localScale.x, 0), laserDistance, wallLayer);
+        return rayCastHit.collider != null;
+    }
 
+    private bool CanFire() {
+        return !IsGrounded() && !IsWall() && xInput == 0;
+    }
 
 }
